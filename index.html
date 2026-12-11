@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WINTRESS</title>
+<style>
+:root{color-scheme:dark;--bg:#08090d;--panel:#14161d;--text:#f5f5f7;--muted:#a4a7b0;--line:#30333d}
+:root.light{color-scheme:light;--bg:#f4f5f7;--panel:#fff;--text:#17191f;--muted:#686d78;--line:#d9dce2}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px system-ui,-apple-system,sans-serif}
+header{max-width:900px;margin:auto;padding:28px 18px 12px;text-align:center}
+.crown{color:#c8cbd2;font-size:38px;line-height:1}.brand{font-weight:800;letter-spacing:.22em;font-size:clamp(28px,6vw,44px);margin:8px 0}
+.sub{color:var(--muted);letter-spacing:.12em;font-size:12px}
+main{max-width:900px;margin:auto;padding:16px 18px 60px}
+.top{display:flex;gap:10px;align-items:center;margin:14px 0 28px}
+input{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:14px;color:var(--text);font:inherit}
+button{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:11px 14px;font:inherit;cursor:pointer}
+h2{font-size:15px;letter-spacing:.13em;margin:28px 0 14px;color:var(--muted)}
+.cards{display:grid;gap:12px}.card{display:flex;align-items:center;gap:15px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}
+.avatar{width:64px;height:64px;border-radius:50%;object-fit:cover;background:#30333d;flex:none}.name{font-weight:700}.role{font-size:12px;color:var(--muted);letter-spacing:.1em;margin-top:4px}
+.empty{color:var(--muted);padding:18px;background:var(--panel);border-radius:12px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:25px}
+</style></head>
+<body>
+<header><div class="crown">♛</div><div class="brand">WINTRESS</div><div class="sub">MEMBER DIRECTORY</div></header>
+<main><div class="top"><input id="search" placeholder="ค้นหาชื่อและนามสกุลสมาชิก"><button id="theme" aria-label="เปลี่ยนธีม">☼</button></div>
+<section><h2>LEADERSHIP</h2><div class="cards" id="leaders"><div class="empty">กำลังโหลด...</div></div></section>
+<section><h2>MEMBERS</h2><div class="cards" id="members"><div class="empty">กำลังโหลด...</div></div></section>
+</main><footer>WINTRESS</footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL="YOUR_SUPABASE_URL", SUPABASE_ANON_KEY="YOUR_SUPABASE_ANON_KEY";
+const ready=SUPABASE_URL.startsWith("https://")&&!SUPABASE_ANON_KEY.startsWith("YOUR_");
+let client=null, all=[];
+if(ready) client=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+function card(m){const el=document.createElement("article");el.className="card";const img=document.createElement("img");img.className="avatar";img.alt="";img.src=m.photo_url||"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Crect width='100%25' height='100%25' fill='%2330333d'/%3E%3Ccircle cx='40' cy='29' r='14' fill='%23888'/%3E%3Cpath d='M12 80 Q14 49 40 49 Q66 49 68 80' fill='%23888'/%3E%3C/svg%3E";const box=document.createElement("div");const n=document.createElement("div");n.className="name";n.textContent=m.full_name;const r=document.createElement("div");r.className="role";r.textContent=m.role;box.append(n,r);el.append(img,box);return el}
+function render(){const q=document.querySelector("#search").value.trim().toLocaleLowerCase();const list=all.filter(m=>m.full_name.toLocaleLowerCase().includes(q));for(const [id,roles] of [["leaders",["LEADER","DEPUTY LEADER"]],["members",["MEMBER"]]]){const node=document.getElementById(id);node.replaceChildren();const rows=list.filter(m=>roles.includes(m.role));if(!rows.length){const p=document.createElement("div");p.className="empty";p.textContent="ยังไม่มีสมาชิก";node.append(p)}else rows.forEach(m=>node.append(card(m)))}}
+async function load(){if(!client){all=[{full_name:"Dobby Wintress",role:"LEADER",photo_url:null}];render();return}const {data,error}=await client.from("members").select("full_name,role,photo_url").eq("is_public",true).order("full_name");if(error){document.querySelector("#leaders").textContent="โหลดข้อมูลไม่สำเร็จ กรุณาตั้งค่า Supabase";return}all=data||[];render()}
+document.querySelector("#search").addEventListener("input",render);document.querySelector("#theme").onclick=()=>document.documentElement.classList.toggle("light");load();
+</script></body></html>
